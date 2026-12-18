@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -46,6 +47,12 @@ class TestTop(unittest.TestCase):
     def test_load_top_output_pid_names(self):
         tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "jupyterhub"})
         self.assertEqual(tl.pid_names[41], "jupyterhub")
+
+
+    def test_load_top_output_missing_run_id(self):
+        with unittest.mock.patch.object(top, "DLOGS", self.tmpdir):
+            with self.assertRaises(FileNotFoundError):
+                top.load_top_output(run_id="missing")
 
 
 if __name__ == "__main__":
