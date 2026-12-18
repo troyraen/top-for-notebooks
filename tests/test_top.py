@@ -8,6 +8,8 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+import pandas as pd
+
 REPO_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(__file__).resolve().parent / "data"
 TOP_LOG = "jupyter-raen.top.log"
@@ -48,6 +50,9 @@ class TestTop(unittest.TestCase):
         tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "jupyterhub"})
         self.assertEqual(tl.pid_names[41], "jupyterhub")
 
+    def test_load_top_output_est_dates(self):
+        tl = top.load_top_output(run_id=self.tmpdir.name)
+        self.assertEqual(tl.summary_df.index.min(), pd.Timestamp("2026-12-16 10:47:17", tz="UTC"))
 
     def test_load_top_output_missing_run_id(self):
         with unittest.mock.patch.object(top, "DLOGS", self.tmpdir):

@@ -334,7 +334,7 @@ class _TopLog:
         # line 1
         # date_format = "%Y/%m/%d %H:%M:%S %Z"
         # batch_time = datetime.strptime(line_batch[1], date_format)
-        tzinfos = {"PDT": -7 * 3600}
+        tzinfos = {"PST": -8 * 3600, "PDT": -7 * 3600, "EST": -5 * 3600, "EDT": -4 * 3600}
         batch_time = dateutil.parser.parse(line_batch[1], tzinfos=tzinfos).astimezone(datetime.timezone.utc)
 
         # line 2
