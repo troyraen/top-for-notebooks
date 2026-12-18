@@ -50,6 +50,11 @@ class TestTop(unittest.TestCase):
         tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "jupyterhub"})
         self.assertEqual(tl.pid_names[41], "jupyterhub")
 
+    def test_load_top_output_named_pids_only_integer_name(self):
+        tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "41"}, named_pids_only=True)
+        self.assertIn(41, tl.pids_df.PID.values)
+        self.assertNotIn(7, tl.pids_df.PID.values)
+
     def test_load_top_output_est_dates(self):
         tl = top.load_top_output(run_id=self.tmpdir.name)
         self.assertEqual(tl.summary_df.index.min(), pd.Timestamp("2026-12-16 10:47:17", tz="UTC"))

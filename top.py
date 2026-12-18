@@ -258,9 +258,10 @@ class _TopLog:
             log_time_tags.update(names["time_tags"])
             toplog.nproc = names["nproc"]
         logs_pid_names.update(pid_names)
-        logs_pid_names.update({pid: f"{pid}" for pid in toplog.pids_df.PID.unique() if pid not in logs_pid_names})
+        all_pids = toplog.pids_df.PID.unique().tolist()
+        logs_pid_names.update({pid: pid for pid in all_pids if pid not in logs_pid_names})
         toplog.pid_names = {pid: logs_pid_names[pid] for pid in sorted(logs_pid_names)}
-        toplog.pid_jobs = {pid: name.split("-")[0] for pid, name in toplog.pid_names.items()}
+        toplog.pid_jobs = {pid: str(name).split("-")[0] for pid, name in toplog.pid_names.items()}
         toplog.pids_df.insert(0, "pid_name", toplog.pids_df.PID.map(toplog.pid_names))
         toplog.pids_df.insert(0, "job_name", toplog.pids_df.PID.map(toplog.pid_jobs))
 
@@ -438,7 +439,7 @@ class _TopLog:
         new_pids_df = self.pids_df.query(pids_query) if pids_query else self.pids_df
         if named_pids:
             # [TODO] pid_names, etc. is not being updated. A class for PIDs or jobs would be helpful.
-            named_pids = (pid for pid, name in self.pid_names.items() if not name.isdigit())
+            named_pids = (pid for pid, name in self.pid_names.items() if not isinstance(name, int))
             new_pids_df = new_pids_df.query("PID in @named_pids")
 
         new_summary_df = self.summary_df.query(summary_query) if summary_query else self.summary_df

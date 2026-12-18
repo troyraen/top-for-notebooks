@@ -62,7 +62,6 @@ It's recommended to put `top.tag(run_id=RUN_ID, time="start-run")` and `top.tag(
 `top.py` will use those markers to calculate total run time.
 
 If you use `"NODENAME"` and/or `"PID"` in `pid_name`, they will be replaced with the host name and process ID respectively.
-Don't use a plain integer since that's indistinguishable from a standard process ID.
 
 ```python
 # Tag start of notebook, name the main process ID, and capture the machine's CPU count.
