@@ -127,27 +127,20 @@ def _log_now(*, msg: str, fout: str | Path | None = None, flush: bool = True):
 def load_top_output(
     *,
     run_id: str = str(),
-    toptxt_file: str | Path | None = None,
     named_pids_only: bool = False,
     pid_names: dict[int, str] = dict(),
     scrape_logs_for_names: bool = True,
-    toptxt_dir: Path | None = None,
 ) -> "_TopLog":
     """Parse `top` output from a text file and return it as a `_TopLog`.
 
     Parameters
     ----------
-    toptxt_file : str or Path
-        Name or path to the file containing `top` output. If `toptxt_dir` is not None, this should be
-        relative to it. Otherwise, this may be an absolute path or relative to the current working directory.
     run_id : str (optional)
-        ID for this output. Used to label figures.
+        ID for this output. Used to find logs and label figures.
     pid_names : dict[int, str] (optional)
         Mapping of PID numbers to names.
-    scrape_logs_for_pid_names : bool
-        Whether to search through the files in `toptxt_dir` looking for PID names.
-    toptxt_dir: Path (optional)
-        Path to the directory containing `toptxt_file`. If None, this will be the parent of `toptxt_file`.
+    scrape_logs_for_names : bool
+        Whether to search the logs looking for PID names.
 
     Returns
     -------
@@ -156,8 +149,6 @@ def load_top_output(
     """
     toplog = _TopLog._from_txt_file(
         run_id=run_id,
-        toptxt_file=toptxt_file,
-        toptxt_dir=toptxt_dir,
         pid_names=pid_names,
         named_pids_only=named_pids_only,
         scrape_logs_for_names=scrape_logs_for_names,
@@ -241,25 +232,13 @@ class _TopLog:
         cls,
         *,
         run_id: str = str(),
-        toptxt_file: str | Path | None = None,
         pid_names: dict[int, str] = dict(),
         named_pids_only: bool = False,
         scrape_logs_for_names: bool = True,
-        toptxt_dir: Path | None = None,
     ) -> "_TopLog":
-        # if toptxt_dir:
-        #     file_path = toptxt_dir / toptxt_file if toptxt_file else toptxt_dir / FTOPLOG
-        # else:
-        #     file_path = DTOPLOG(run_id) / toptxt_file or DTOPLOG(run_id) / FTOPLOG
-        # toplog = cls(file_path=file_path, run_id=run_id)
-        # toplog.summary_df, toplog.pids_df = toplog._create_dfs(toplog._parse_toptxt())
-
-        if toptxt_file:
-            toplog = cls(base_dir=Path(toptxt_file).parent, paths=[Path(toptxt_file)], run_id=run_id)
-        else:
-            toplog = cls(
-                base_dir=DTOPLOG(run_id), paths=sorted(DTOPLOG(run_id).glob(f"*{FTOPLOG}")), run_id=run_id
-            )
+        toplog = cls(base_dir=DTOPLOG(run_id), paths=sorted(DTOPLOG(run_id).glob(f"*{FTOPLOG}")), run_id=run_id)
+        if not toplog.paths:
+            raise FileNotFoundError(f"No *{FTOPLOG} files found in {toplog.base_dir}")
         dfs = zip(*[cls(file_path=f, run_id=run_id)._create_dfs() for f in toplog.paths])
 
         toplog.summary_df, toplog.pids_df = [pd.concat(df).sort_index() for df in dfs]

@@ -47,5 +47,6 @@ class TestTop(unittest.TestCase):
         tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "jupyterhub"})
         self.assertEqual(tl.pid_names[41], "jupyterhub")
 
+
 if __name__ == "__main__":
     unittest.main()
