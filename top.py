@@ -75,6 +75,7 @@ def tag(
 ):
     if fout is None:
         fout = DTOPLOG(run_id) / FTOPTAGS
+    fout = Path(fout)
     fout.parent.mkdir(exist_ok=True, parents=True)
     if time:
         _log_now(msg=f"[time_tag={time}]", fout=fout, flush=flush)
@@ -126,27 +127,20 @@ def _log_now(*, msg: str, fout: str | Path | None = None, flush: bool = True):
 def load_top_output(
     *,
     run_id: str = str(),
-    toptxt_file: str | Path | None = None,
     named_pids_only: bool = False,
     pid_names: dict[int, str] = dict(),
     scrape_logs_for_names: bool = True,
-    toptxt_dir: Path | None = None,
 ) -> "_TopLog":
     """Parse `top` output from a text file and return it as a `_TopLog`.
 
     Parameters
     ----------
-    toptxt_file : str or Path
-        Name or path to the file containing `top` output. If `toptxt_dir` is not None, this should be
-        relative to it. Otherwise, this may be an absolute path or relative to the current working directory.
     run_id : str (optional)
-        ID for this output. Used to label figures.
+        ID for this output. Used to find logs and label figures.
     pid_names : dict[int, str] (optional)
         Mapping of PID numbers to names.
-    scrape_logs_for_pid_names : bool
-        Whether to search through the files in `toptxt_dir` looking for PID names.
-    toptxt_dir: Path (optional)
-        Path to the directory containing `toptxt_file`. If None, this will be the parent of `toptxt_file`.
+    scrape_logs_for_names : bool
+        Whether to search the logs looking for PID names.
 
     Returns
     -------
@@ -155,8 +149,6 @@ def load_top_output(
     """
     toplog = _TopLog._from_txt_file(
         run_id=run_id,
-        toptxt_file=toptxt_file,
-        toptxt_dir=toptxt_dir,
         pid_names=pid_names,
         named_pids_only=named_pids_only,
         scrape_logs_for_names=scrape_logs_for_names,
@@ -240,25 +232,13 @@ class _TopLog:
         cls,
         *,
         run_id: str = str(),
-        toptxt_file: str | Path | None = None,
         pid_names: dict[int, str] = dict(),
         named_pids_only: bool = False,
         scrape_logs_for_names: bool = True,
-        toptxt_dir: Path | None = None,
     ) -> "_TopLog":
-        # if toptxt_dir:
-        #     file_path = toptxt_dir / toptxt_file if toptxt_file else toptxt_dir / FTOPLOG
-        # else:
-        #     file_path = DTOPLOG(run_id) / toptxt_file or DTOPLOG(run_id) / FTOPLOG
-        # toplog = cls(file_path=file_path, run_id=run_id)
-        # toplog.summary_df, toplog.pids_df = toplog._create_dfs(toplog._parse_toptxt())
-
-        if toptxt_file:
-            toplog = cls(base_dir=Path(toptxt_file).parent, paths=[Path(toptxt_file)], run_id=run_id)
-        else:
-            toplog = cls(
-                base_dir=DTOPLOG(run_id), paths=sorted(DTOPLOG(run_id).glob(f"*{FTOPLOG}")), run_id=run_id
-            )
+        toplog = cls(base_dir=DTOPLOG(run_id), paths=sorted(DTOPLOG(run_id).glob(f"*{FTOPLOG}")), run_id=run_id)
+        if not toplog.paths:
+            raise FileNotFoundError(f"No *{FTOPLOG} files found in {toplog.base_dir}")
         dfs = zip(*[cls(file_path=f, run_id=run_id)._create_dfs() for f in toplog.paths])
 
         toplog.summary_df, toplog.pids_df = [pd.concat(df).sort_index() for df in dfs]
@@ -277,10 +257,11 @@ class _TopLog:
             logs_pid_names.update(names["pid_names"])
             log_time_tags.update(names["time_tags"])
             toplog.nproc = names["nproc"]
-        logs_pid_names.update(**pid_names)
-        logs_pid_names.update({pid: f"{pid}" for pid in toplog.pids_df.PID.unique() if pid not in logs_pid_names})
+        logs_pid_names.update(pid_names)
+        all_pids = toplog.pids_df.PID.unique().tolist()
+        logs_pid_names.update({pid: pid for pid in all_pids if pid not in logs_pid_names})
         toplog.pid_names = {pid: logs_pid_names[pid] for pid in sorted(logs_pid_names)}
-        toplog.pid_jobs = {pid: name.split("-")[0] for pid, name in toplog.pid_names.items()}
+        toplog.pid_jobs = {pid: str(name).split("-")[0] for pid, name in toplog.pid_names.items()}
         toplog.pids_df.insert(0, "pid_name", toplog.pids_df.PID.map(toplog.pid_names))
         toplog.pids_df.insert(0, "job_name", toplog.pids_df.PID.map(toplog.pid_jobs))
 
@@ -354,7 +335,7 @@ class _TopLog:
         # line 1
         # date_format = "%Y/%m/%d %H:%M:%S %Z"
         # batch_time = datetime.strptime(line_batch[1], date_format)
-        tzinfos = {"PDT": -7 * 3600}
+        tzinfos = {"PST": -8 * 3600, "PDT": -7 * 3600, "EST": -5 * 3600, "EDT": -4 * 3600}
         batch_time = dateutil.parser.parse(line_batch[1], tzinfos=tzinfos).astimezone(datetime.timezone.utc)
 
         # line 2
@@ -458,7 +439,7 @@ class _TopLog:
         new_pids_df = self.pids_df.query(pids_query) if pids_query else self.pids_df
         if named_pids:
             # [TODO] pid_names, etc. is not being updated. A class for PIDs or jobs would be helpful.
-            named_pids = (pid for pid, name in self.pid_names.items() if not name.isdigit())
+            named_pids = (pid for pid, name in self.pid_names.items() if not isinstance(name, int))
             new_pids_df = new_pids_df.query("PID in @named_pids")
 
         new_summary_df = self.summary_df.query(summary_query) if summary_query else self.summary_df

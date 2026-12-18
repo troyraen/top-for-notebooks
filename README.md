@@ -3,6 +3,11 @@
 Capture a notebook's CPU and memory usage while it runs, then examine results and make figures.
 While this was designed for Jupyter Notebooks, it works equally well for Python scripts.
 
+Example figure:
+
+![tests/data/top.png](tests/data/top.png)
+
+
 ## Scripts and Output
 
 - `monitor-top.sh` saves the output of `top` while the notebook runs.
@@ -54,10 +59,9 @@ Then you can assign names to process IDs and add tagging statements to spots in 
 Examples are given below.
 
 It's recommended to put `top.tag(run_id=RUN_ID, time="start-run")` and `top.tag(run_id=RUN_ID, time="end-run")` at the top and bottom of the notebook.
-`top.py` will use those markers calculate total run time.
+`top.py` will use those markers to calculate total run time.
 
 If you use `"NODENAME"` and/or `"PID"` in `pid_name`, they will be replaced with the host name and process ID respectively.
-Don't use a plain integer since that's indistinguishable from a standard process ID.
 
 ```python
 # Tag start of notebook, name the main process ID, and capture the machine's CPU count.
@@ -109,8 +113,8 @@ tl = top.load_top_output(run_id=RUN_ID, named_pids_only=True)
 fig = tl.plot_overview()
 fig.savefig(tl.base_dir / "top.png")
 
-# Create a figure restricted to the time range between two tags (here, "parallel" and "end-run").
-tlp = tl.filter_by_time(tl.time_tags["parallel"].log_time, tl.time_tags["end-run"].log_time)
+# Create a figure restricted to the time range between two tags (here, "<name this spot>" and "end-run").
+tlp = tl.filter_by_time(tl.time_tags["<name this spot>"].log_time, tl.time_tags["end-run"].log_time)
 fig = tlp.plot_overview()
 
 # Explore the output.
