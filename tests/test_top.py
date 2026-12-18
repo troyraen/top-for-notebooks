@@ -1,6 +1,9 @@
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -24,6 +27,21 @@ class TestTop(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmpdir)
 
+    def test_monitor_top_writes_utc_dates(self):
+        env = {**os.environ, "TOPLOGS_DIR": str(self.tmpdir), "TZ": "America/Los_Angeles"}
+        proc = subprocess.Popen(
+            ["bash", str(REPO_DIR / "monitor-top.sh"), "-r", "run", "-f", "test.top.log", "-s", "60"],
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        time.sleep(1)
+        proc.terminate()
+        proc.wait()
+        proc.stdin.close()
+        lines = (self.tmpdir / "run" / "test.top.log").read_text().splitlines()
+        self.assertTrue(lines[1].endswith(" UTC"), lines[1])
 
 if __name__ == "__main__":
     unittest.main()

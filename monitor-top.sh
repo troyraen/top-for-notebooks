@@ -78,7 +78,7 @@ run(){
 
         {
             echo ----${timetag}
-            date '+%Y/%m/%d %H:%M:%S %Z'
+            date -u '+%Y/%m/%d %H:%M:%S %Z'
             top ${pid_flags[@]}
         } | tee -a $_fout
 
