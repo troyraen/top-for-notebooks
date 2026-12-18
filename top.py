@@ -278,7 +278,7 @@ class _TopLog:
             logs_pid_names.update(names["pid_names"])
             log_time_tags.update(names["time_tags"])
             toplog.nproc = names["nproc"]
-        logs_pid_names.update(**pid_names)
+        logs_pid_names.update(pid_names)
         logs_pid_names.update({pid: f"{pid}" for pid in toplog.pids_df.PID.unique() if pid not in logs_pid_names})
         toplog.pid_names = {pid: logs_pid_names[pid] for pid in sorted(logs_pid_names)}
         toplog.pid_jobs = {pid: name.split("-")[0] for pid, name in toplog.pid_names.items()}

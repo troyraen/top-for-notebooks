@@ -43,5 +43,9 @@ class TestTop(unittest.TestCase):
         lines = (self.tmpdir / "run" / "test.top.log").read_text().splitlines()
         self.assertTrue(lines[1].endswith(" UTC"), lines[1])
 
+    def test_load_top_output_pid_names(self):
+        tl = top.load_top_output(run_id=self.tmpdir.name, pid_names={41: "jupyterhub"})
+        self.assertEqual(tl.pid_names[41], "jupyterhub")
+
 if __name__ == "__main__":
     unittest.main()
