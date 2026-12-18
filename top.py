@@ -75,6 +75,7 @@ def tag(
 ):
     if fout is None:
         fout = DTOPLOG(run_id) / FTOPTAGS
+    fout = Path(fout)
     fout.parent.mkdir(exist_ok=True, parents=True)
     if time:
         _log_now(msg=f"[time_tag={time}]", fout=fout, flush=flush)
